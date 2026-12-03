@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - c3-pro-v1
+      - nom035-v1
   workflow_dispatch:
 
 jobs:
