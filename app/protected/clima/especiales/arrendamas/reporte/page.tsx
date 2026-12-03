@@ -1,11 +1,12 @@
+import {Suspense} from "react";
 import Link from "next/link";
 import {redirect} from "next/navigation";
 import {getCurrentAppUser} from "@/lib/app-auth";
 import {createAdminClient} from "@/lib/supabase/admin";
 import {SPECIAL_SLUG} from "@/lib/clima/special-bootstrap";
 import ArrendamasReport,{type SpecialAggregate} from "@/app/clima-especial/report-content";
-export const dynamic="force-dynamic";
-export default async function ArrendamasFinalReport(){
+export default function ArrendamasFinalReport(){return <Suspense fallback={<div className="p-8 text-neutral-500">Preparando reporte...</div>}><FinalReportContent/></Suspense>}
+async function FinalReportContent(){
  const user=await getCurrentAppUser();
  if(!user||user.role!=="super_admin")redirect("/auth/login");
  const db=createAdminClient();
@@ -22,7 +23,7 @@ export default async function ArrendamasFinalReport(){
  </main>;
  return <main className="min-h-screen bg-neutral-100 px-4 py-7">
   <style>{`@page{size:A4;margin:14mm 12mm}@media print{.no-print{display:none!important}html,body,main{background:white!important}article{box-shadow:none!important}}`}</style>
-  <div className="no-print mx-auto mb-5 flex max-w-5xl flex-wrap-wrap items-center justify-between gap-3">
+  <div className="no-print mx-auto mb-5 flex max-w-5xl flex-wrap items-center justify-between gap-3">
    <Link href="/protected/clima/especiales/arrendamas/operacion" className="rounded-lg bg-white px-4 py-2 font-bold">← Operación</Link>
    <span className="text-sm text-neutral-600">Guardar reporte: Ctrl + P → Guardar como PDF</span>
   </div>
