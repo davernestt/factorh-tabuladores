@@ -32,7 +32,7 @@ export default function ArrendamasManager(){
   });
   return rows.filter((r,i)=>!(i===0&&/correo|e-mail|email/i.test(r.email)));
  }
- async function action(which:"assign"|"activate"){
+ async function action(which:"assign"|"activate"|"new_test"){
   setBusy(true);setErr("");setNotice("");
   try{
    const records=which==="assign"?parseNames():undefined;
@@ -42,6 +42,7 @@ export default function ArrendamasManager(){
    const r=await fetch("/api/clima-especial/admin",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:which,records})});
    const x=await r.json();if(!r.ok)throw Error(x.error||"No fue posible guardar");
    if(which==="assign"){setList("");setNotice("Se asignaron "+x.assigned+" colaboradores. Sus nombres solo aparecen en el control interno.");}
+   else if(which==="new_test")setNotice("Nueva liga de prueba creada. No afectará el reporte.");
    else setNotice("Campaña abierta. Ya puedes compartir las ligas reales.");
    await refresh();
   }catch(e){setErr(e instanceof Error?e.message:"Error de operación");}
@@ -76,7 +77,7 @@ export default function ArrendamasManager(){
      {x.url&&<a href={"https://wa.me/?text="+encodeURIComponent("Te compartimos la encuesta de prueba de clima laboral Arrendamás. Esta versión es únicamente de validación y no participa en las métricas: "+x.url)} target="_blank" rel="noopener noreferrer" className="rounded-xl bg-emerald-700 px-4 py-3 text-sm font-bold text-white">Enviar por WhatsApp</a>}
      {x.url&&<a href={x.url} target="_blank" rel="noopener noreferrer" className="rounded-xl border border-neutral-300 px-4 py-3 text-sm font-bold">Abrir prueba</a>}
     </div>)}
-    {!tests.some(x=>x.status==="pending")&&<p className="text-sm text-orange-700">La liga de prueba ya se utilizó. Hay {data.testDone} encuestas de prueba finalizadas; se puede habilitar otra sin tocar resultados reales.</p>}
+    {!tests.some(x=>x.status==="pending")&&<div className="flex flex-wrap items-center gap-3"><p className="text-sm text-orange-700">Hay {data.testDone} pruebas finalizadas, fuera de las métricas reales.</p><button disabled={busy||tests.length>=5} onClick={()=>void action("new_test")} className="rounded-xl bg-orange-600 px-4 py-3 text-sm font-bold text-white disabled:opacity-40">Generar otra liga de prueba</button></div>}
    </div>
   </section>
   <section className="rounded-3xl bg-white p-6 shadow-sm">
@@ -99,7 +100,10 @@ export default function ArrendamasManager(){
    <div className="mt-4 max-h-[540px] divide-y divide-neutral-100 overflow-y-auto">{shown.map((it,i)=><div key={it.id} className="flex flex-wrap items-center justify-between gap-2 py-3">
     <div><p className="text-sm font-bold text-neutral-800">{it.name||"Liga sin asignar"} <span className="font-normal text-neutral-500">{it.email}</span></p>
     <p className={"text-xs "+(it.status==="completed"?"text-emerald-700":"text-orange-700")}>{it.status==="completed"?"Encuesta completada":"Pendiente"}</p></div>
-    <button disabled={!it.url} onClick={()=>void copy(it.url)} className="rounded-lg border border-neutral-300 px-3 py-2 text-xs font-bold disabled:opacity-40">Copiar liga</button>
+    <div className="flex flex-wrap gap-2">
+     <button disabled={!it.url} onClick={()=>void copy(it.url)} className="rounded-lg border border-neutral-300 px-3 py-2 text-xs font-bold disabled:opacity-40">Copiar liga</button>
+     {it.url&&it.email&&<a href={"mailto:"+encodeURIComponent(it.email)+"?subject="+encodeURIComponent("Invitación confidencial · Clima Laboral Arrendamás")+"&body="+encodeURIComponent("Te invitamos a participar en la encuesta de clima laboral de Arrendamás a través de FactoRH. Esta liga es individual y de un solo uso: "+it.url)} className="rounded-lg bg-blue-50 px-3 py-2 text-xs font-bold text-blue-800">Preparar correo</a>}
+    </div>
    </div>)}</div>
   </section>
   <section className="rounded-3xl bg-white p-6 shadow-sm">
@@ -107,7 +111,7 @@ export default function ArrendamasManager(){
    <p className="mt-2 text-sm leading-6 text-neutral-600">Activa las ligas reales únicamente cuando el cliente apruebe todas las preguntas, incluida la de denuncia. Las respuestas de prueba nunca se suman al reporte.</p>
    <button disabled={busy||data.campaign.status!=="draft"} onClick={()=>void action("activate")} className="mt-4 rounded-xl bg-orange-600 px-5 py-3 text-sm font-bold text-white disabled:opacity-40">Aprobar y abrir campaña</button>
   </section>
-  <p className="text-sm text-neutral-500">Para presentar un ejemplo visual al cliente, puedes usar el <Link className="font-bold text-orange-600" href="/demo-clima/reporte">reporte ejecutivo DEMO de FactoRH</Link>. Sus valores son simulados y no son resultados de Arrendamás.</p>
+  <p className="text-sm text-neutral-500">Para presentar un ejemplo específico al cliente, utiliza el <Link className="font-bold text-orange-600" href="/demo-clima/arrendamas-reporte" target="_blank">reporte ejecutivo DEMO Arrendamás</Link>. Sus valores son simulados. El <Link className="font-bold text-orange-600" href="/protected/clima/especiales/arrendamas/reporte">reporte real</Link> solo estará disponible después del cierre y con al menos cinco encuestas completas.</p>
   {err&&<p role="alert" className="rounded-xl bg-red-50 p-4 text-sm text-red-700">{err}</p>}
   {notice&&<p role="status" className="rounded-xl bg-orange-50 p-4 text-sm font-bold text-orange-800">{notice}</p>}
  </div>;
