@@ -60,6 +60,17 @@ export async function POST(req:Request){
    if(created.error)throw Error(created.error.message);
    return NextResponse.json({ok:true});
   }
+  if(body.action==="close"){
+   if(campaign.status!=="open")return bad("Solo puede cerrarse una campaña abierta",409);
+   const result=await db.from("special_climate_submissions").select("id",{count:"exact",head:true})
+    .eq("campaign_id",campaign.id).eq("is_test",false);
+   if(result.error)throw Error(result.error.message);
+   if((result.count||0)<5)return bad("Se requieren al menos cinco encuestas reales completas para emitir el informe final",409);
+   const closed=await db.from("special_climate_campaigns").update({status:"closed",updated_at:new Date().toISOString()})
+    .eq("id",campaign.id).eq("status","open").select("id").maybeSingle();
+   if(closed.error||!closed.data)throw Error("No se pudo cerrar la campaña");
+   return NextResponse.json({ok:true});
+  }
   if(body.action==="activate"){
    if(campaign.status!=="draft")return bad("La campaña ya no está en borrador",409);
    const result=await db.from("special_climate_campaigns").update({status:"open",updated_at:new Date().toISOString()})
