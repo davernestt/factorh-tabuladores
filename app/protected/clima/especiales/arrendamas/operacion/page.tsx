@@ -1,10 +1,11 @@
+import {Suspense} from "react";
 import {redirect} from "next/navigation";
 import Link from "next/link";
 import {getCurrentAppUser} from "@/lib/app-auth";
 import {getArrendamasCampaign} from "@/lib/clima/special-bootstrap";
 import ArrendamasManager from "./manager";
-export const dynamic="force-dynamic";
-export default async function ArrendamasOperationPage(){
+export default function ArrendamasOperationPage(){return <Suspense fallback={<div className="p-8 text-neutral-500">Preparando campaña...</div>}><OperationContent/></Suspense>}
+async function OperationContent(){
  const user=await getCurrentAppUser();
  if(!user||user.role!=="super_admin")redirect("/auth/login");
  try{await getArrendamasCampaign();}
