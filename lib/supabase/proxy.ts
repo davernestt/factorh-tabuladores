@@ -11,6 +11,8 @@ export async function updateSession(request: NextRequest) {
     pathname.startsWith("/p/") ||
     pathname.startsWith("/360/") ||
     pathname.startsWith("/c3/") ||
+    pathname.startsWith("/clima-especial/") ||
+    pathname.startsWith("/api/clima-especial/participante") ||
     pathname === "/demo-clima" ||
     pathname.startsWith("/demo-clima/") ||
     pathname.startsWith("/api/c3/submit") ||
