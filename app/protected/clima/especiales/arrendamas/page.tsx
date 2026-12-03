@@ -7,7 +7,11 @@ export default function ArrendamasDraft(){
   <header className="rounded-3xl border border-neutral-200 bg-white p-7 sm:p-9">
    <p className="text-xs font-black uppercase tracking-[.15em] text-orange-600">Servicio especial · Cuestionario en preparación</p>
    <h1 className="mt-3 text-3xl font-black text-neutral-800">Arrendamás · Clima Laboral</h1>
-   <p className="mt-3 text-sm leading-7 text-neutral-600">Borrador construido a partir del Excel original del cliente. Se corrigieron ortografía y puntuación conservando los 111 reactivos, el orden, los rubros y los atributos. Aún no se pueden enviar invitaciones desde esta sección.</p>
+   <p className="mt-3 text-sm leading-7 text-neutral-600">Borrador construido a partir del Excel original del cliente. Se corrigieron ortografía y puntuación conservando los 111 reactivos, el orden, los rubros y los atributos. La emisión de ligas y el control interno se realizan desde la pantalla de operación.</p>
+   <div className="mt-5 flex flex-wrap gap-3">
+    <Link href="/protected/clima/especiales/arrendamas/operacion" className="rounded-xl bg-orange-600 px-5 py-3 text-sm font-bold text-white">Operar encuesta · 80 ligas y prueba →</Link>
+    <Link href="/demo-clima/arrendamas-reporte" target="_blank" className="rounded-xl border border-orange-200 bg-orange-50 px-5 py-3 text-sm font-bold text-orange-700">Ver reporte DEMO Arrendamás</Link>
+   </div>
    <div className="mt-6 grid gap-3 sm:grid-cols-4">
     {([["111","Afirmaciones"],["3","Preguntas abiertas"],["6","Rubros"],["24","Atributos"]] as const).map(([v,label])=><div key={label} className="rounded-xl bg-neutral-50 p-4"><p className="text-3xl font-black text-neutral-800">{v}</p><p className="mt-1 text-xs text-neutral-500">{label}</p></div>)}
    </div>
