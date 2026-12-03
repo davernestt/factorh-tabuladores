@@ -3,7 +3,7 @@ import {arrendamasQuestions,arrendamasOpenQuestions} from "@/lib/clima/especial-
 import ArrendamasReport,{type SpecialAggregate} from "@/app/clima-especial/report-content";
 const demoRows=arrendamasQuestions.map(q=>({position:q.n,rubric:q.r,attribute:q.a,prompt:q.q,score:56+(q.n*7)%34,favorability:49+(q.n*11)%42,answered:58}));
 const rubricNames=[...new Set(arrendamasQuestions.map(q=>q.r))];
-const attrPairs=[...new Map(arrendamasQuestions.map(q=>[q.r+"::"+q.a,{rubric:q.r,name:q.a}])).values()];
+const attrPairs=[...new Map<string,{rubric:string;name:string}>(arrendamasQuestions.map(q=>[q.r+"::"+q.a,{rubric:q.r,name:q.a}])).values()];
 const avg=(rows:{score:number}[])=>Math.round(rows.reduce((a,x)=>a+x.score,0)/rows.length*10)/10;
 const data:SpecialAggregate={
  suppressed:false,completed:58,target:68,capacity:80,
