@@ -1,3 +1,4 @@
+import {randomUUID} from "node:crypto";
 import {NextResponse} from "next/server";
 import {getCurrentAppUser} from "@/lib/app-auth";
 import {createAdminClient} from "@/lib/supabase/admin";
@@ -50,6 +51,15 @@ export async function POST(req:Request){
  try{body=await req.json()}catch{return bad("Formato inválido")}
  try{
   const {db,campaign}=await loadCampaign();
+  if(body.action==="new_test"){
+   if(campaign.status==="closed")return bad("Campaña cerrada",409);
+   const id=randomUUID();
+   const created=await db.rpc("special_climate_create_invites",{
+    p_campaign_id:campaign.id,p_records:[{id,hash:specialHash(specialToken(id)),test:true}]
+   });
+   if(created.error)throw Error(created.error.message);
+   return NextResponse.json({ok:true});
+  }
   if(body.action==="activate"){
    if(campaign.status!=="draft")return bad("La campaña ya no está en borrador",409);
    const result=await db.from("special_climate_campaigns").update({status:"open",updated_at:new Date().toISOString()})
