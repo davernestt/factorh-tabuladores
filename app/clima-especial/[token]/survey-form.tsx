@@ -15,7 +15,7 @@ export default function SpecialSurveyForm({token}:{token:string}){
   let alive=true;
   void fetch("/api/clima-especial/participante?token="+encodeURIComponent(token),{cache:"no-store"})
   .then(async r=>{const x=await r.json();if(!r.ok)throw Error(x.error||"No fue posible cargar");return x as Data;})
-  .then(x=>{if(!alive)return;setData(x);setDone(x.completed);setScores(Object.fromEntries((x.draft||[]).filter(z=>z.score!==null).map(z=>[z.position,z.score])));setComments(Object.fromEntries((x.draft||[]).filter(z=>z.answer_text!==null).map(z=>[z.position,z.answer_text||""])));})
+  .then(x=>{if(!alive)return;setData(x);setDone(x.completed);setScores(Object.fromEntries((x.draft||[]).filter(z=>typeof z.score==="number").map(z=>[z.position,z.score as number])) as Record<number,number>);setComments(Object.fromEntries((x.draft||[]).filter(z=>z.answer_text!==null).map(z=>[z.position,z.answer_text||""])));})
   .catch(e=>{if(alive)setError(e instanceof Error?e.message:"Error al cargar");})
   .finally(()=>{if(alive)setLoading(false);});
   return ()=>{alive=false};
@@ -34,9 +34,15 @@ export default function SpecialSurveyForm({token}:{token:string}){
  const part=groups[page]||[],total=questions.filter(q=>q.kind==="likert").length;
  const count=questions.filter(q=>q.kind==="likert"&&scores[q.position]>=1&&scores[q.position]<=5).length;
  function payload(){
-  return questions.flatMap(q=>q.kind==="likert"?
-   (Number.isInteger(scores[q.position])?[{position:q.position,score:scores[q.position]}]:[]):
-   [{position:q.position,text:comments[q.position]||""}]);
+  const answers:Array<{position:number;score?:number;text?:string}>=[];
+  for(const q of questions){
+   if(q.kind==="likert"){
+    if(Number.isInteger(scores[q.position]))answers.push({position:q.position,score:scores[q.position]});
+   }else{
+    answers.push({position:q.position,text:comments[q.position]||""});
+   }
+  }
+  return answers;
  }
  async function save(finish:boolean){
   if(busy)return;
