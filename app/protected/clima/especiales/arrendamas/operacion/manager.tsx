@@ -32,17 +32,19 @@ export default function ArrendamasManager(){
   });
   return rows.filter((r,i)=>!(i===0&&/correo|e-mail|email/i.test(r.email)));
  }
- async function action(which:"assign"|"activate"|"new_test"){
+ async function action(which:"assign"|"activate"|"new_test"|"close"){
   setBusy(true);setErr("");setNotice("");
   try{
    const records=which==="assign"?parseNames():undefined;
    if(which==="assign"&&!records?.length)throw Error("Pega la lista de nombres y correos (una persona por línea).");
    if(which==="assign"&&records!.length>80-assigned)throw Error("Hay más personas que ligas sin asignar.");
    if(which==="activate"&&!confirm("¿Confirmas que el cuestionario fue aprobado y quieres habilitar las 80 ligas reales?"))return;
+   if(which==="close"&&!confirm("¿Confirmas el cierre DEFINITIVO de la aplicación? Después ya no se pueden recibir respuestas reales."))return;
    const r=await fetch("/api/clima-especial/admin",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:which,records})});
    const x=await r.json();if(!r.ok)throw Error(x.error||"No fue posible guardar");
    if(which==="assign"){setList("");setNotice("Se asignaron "+x.assigned+" colaboradores. Sus nombres solo aparecen en el control interno.");}
    else if(which==="new_test")setNotice("Nueva liga de prueba creada. No afectará el reporte.");
+   else if(which==="close")setNotice("Campaña cerrada. El reporte real ya puede consultarse.");
    else setNotice("Campaña abierta. Ya puedes compartir las ligas reales.");
    await refresh();
   }catch(e){setErr(e instanceof Error?e.message:"Error de operación");}
@@ -111,6 +113,11 @@ export default function ArrendamasManager(){
    <p className="mt-2 text-sm leading-6 text-neutral-600">Activa las ligas reales únicamente cuando el cliente apruebe todas las preguntas, incluida la de denuncia. Las respuestas de prueba nunca se suman al reporte.</p>
    <button disabled={busy||data.campaign.status!=="draft"} onClick={()=>void action("activate")} className="mt-4 rounded-xl bg-orange-600 px-5 py-3 text-sm font-bold text-white disabled:opacity-40">Aprobar y abrir campaña</button>
   </section>
+  {data.campaign.status==="open"&&<section className="rounded-3xl border border-neutral-200 bg-white p-6 shadow-sm">
+   <h3 className="text-xl font-black text-neutral-800">5. Cierre y reporte real</h3>
+   <p className="mt-2 text-sm text-neutral-600">Cuando termine la aplicación, cierra la campaña para liberar el informe. Se requieren al menos cinco encuestas reales completas. Esta acción es definitiva.</p>
+   <button disabled={busy||data.complete<5} onClick={()=>void action("close")} className="mt-4 rounded-xl bg-neutral-800 px-5 py-3 text-sm font-bold text-white disabled:opacity-40">Cerrar campaña y habilitar reporte final</button>
+  </section>}
   <p className="text-sm text-neutral-500">Para presentar un ejemplo específico al cliente, utiliza el <Link className="font-bold text-orange-600" href="/demo-clima/arrendamas-reporte" target="_blank">reporte ejecutivo DEMO Arrendamás</Link>. Sus valores son simulados. El <Link className="font-bold text-orange-600" href="/protected/clima/especiales/arrendamas/reporte">reporte real</Link> solo estará disponible después del cierre y con al menos cinco encuestas completas.</p>
   {err&&<p role="alert" className="rounded-xl bg-red-50 p-4 text-sm text-red-700">{err}</p>}
   {notice&&<p role="status" className="rounded-xl bg-orange-50 p-4 text-sm font-bold text-orange-800">{notice}</p>}
