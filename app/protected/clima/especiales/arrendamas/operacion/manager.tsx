@@ -37,8 +37,8 @@ export default function ArrendamasManager(){
   try{
    const records=which==="assign"?parseNames():undefined;
    if(which==="assign"&&!records?.length)throw Error("Pega la lista de nombres y correos (una persona por línea).");
-   if(which==="assign"&&records!.length>80-assigned)throw Error("Hay más personas que ligas sin asignar.");
-   if(which==="activate"&&!confirm("¿Confirmas que el cuestionario fue aprobado y quieres habilitar las 80 ligas reales?"))return;
+   if(which==="assign"&&records!.length>(data?.campaign.capacity||0)-assigned)throw Error("Hay más personas que ligas sin asignar.");
+   if(which==="activate"&&!confirm("¿Confirmas que el cuestionario fue aprobado y quieres habilitar las ligas reales de la campaña?"))return;
    if(which==="close"&&!confirm("¿Confirmas el cierre DEFINITIVO de la aplicación? Después ya no se pueden recibir respuestas reales."))return;
    const r=await fetch("/api/clima-especial/admin",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:which,records})});
    const x=await r.json();if(!r.ok)throw Error(x.error||"No fue posible guardar");
@@ -104,7 +104,7 @@ export default function ArrendamasManager(){
     <p className={"text-xs "+(it.status==="completed"?"text-emerald-700":"text-orange-700")}>{it.status==="completed"?"Encuesta completada":"Pendiente"}</p></div>
     <div className="flex flex-wrap gap-2">
      <button disabled={!it.url} onClick={()=>void copy(it.url)} className="rounded-lg border border-neutral-300 px-3 py-2 text-xs font-bold disabled:opacity-40">Copiar liga</button>
-     {it.url&&it.email&&<a href={"mailto:"+encodeURIComponent(it.email)+"?subject="+encodeURIComponent("Invitación confidencial · Clima Laboral Arrendamás")+"&body="+encodeURIComponent("Te invitamos a participar en la encuesta de clima laboral de Arrendamás a través de FactoRH. Esta liga es individual y de un solo uso: "+it.url)} className="rounded-lg bg-blue-50 px-3 py-2 text-xs font-bold text-blue-800">Preparar correo</a>}
+     {it.url&&it.email&&<a href={"mailto:"+encodeURIComponent(it.email)+"?subject="+encodeURIComponent("Arrendamás | Invitación a la Encuesta de Clima Laboral 2026")+"&body="+encodeURIComponent(["Hola, "+(it.name.trim().split(/\s+/)[0]||"colaborador")+",","", "Como parte de las iniciativas de mejora organizacional de Arrendamás, te invitamos a participar en la Encuesta de Clima Laboral 2026.","","Tu opinión es importante para conocer el ambiente de trabajo e identificar oportunidades de mejora.","","RESPONDER ENCUESTA DE CLIMA LABORAL",it.url,"","Tu participación es confidencial. Esta liga es personal y de un solo uso; por favor, no la compartas.","Puedes responder desde tu computadora o celular.","","Agradecemos tu tiempo y sinceridad.","","FactoRH | Consultoría en Recursos Humanos","Soporte: 33 2372 0905 · David@factorh.com.mx"].join("\r\n"))} className="rounded-lg bg-blue-50 px-3 py-2 text-xs font-bold text-blue-800">Preparar correo</a>}
     </div>
    </div>)}</div>
   </section>
