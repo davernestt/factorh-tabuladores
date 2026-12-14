@@ -2,9 +2,10 @@
 import {useEffect,useMemo,useState} from "react";
 import Link from "next/link";
 import {specialClimateEmail} from "@/lib/clima/special-email";
-type Invite={id:string;isTest:boolean;status:string;name:string;email:string;url:string|null};
+type ProgressStatus="pending"|"in_progress"|"completed";
+type Invite={id:string;isTest:boolean;status:string;progressStatus:ProgressStatus;name:string;email:string;url:string|null};
 type Campaign={status:string;capacity:number;target_population:number;title:string};
-type Payload={campaign:Campaign;links:Invite[];complete:number;names:number;testDone:number};
+type Payload={campaign:Campaign;links:Invite[];complete:number;inProgress:number;pending:number;names:number;testDone:number};
 type EmailData={campaign:Campaign;schedule:null|{status:string;scheduled_at:string|null;timezone:string;expected_recipients:number};authorized:number;addressedRecipients:number;distinctRecipients:number;excludedRecipients:number;scheduled:number;accepted:number;delivered:number;bounced:number;errors:number;completed:number;pending:number;participation:number;providerConfigured:boolean;domainVerified:boolean;providerReady:boolean;testAvailable:boolean;jobsByInvite:Record<string,{status:string;lastError:string|null;scheduledAt:string|null}>};
 type MailAction="test"|"schedule"|"reschedule"|"cancel_schedule"|"send_one_now"|"send_campaign_now"|"remind_pending"|"retry_failed";
 function csvCell(s:string){return '"'+(/^[=+\-@\t\r]/.test(s)?"'"+s:s).replace(/"/g,'""')+'"';}
@@ -21,7 +22,7 @@ export default function ArrendamasManager(){
  useEffect(()=>{void refresh()},[]);
  const real=data?.links.filter(x=>!x.isTest)||[];
  const tests=data?.links.filter(x=>x.isTest)||[];
- const shown=useMemo(()=>real.filter(x=>filter==="all"||filter==="completed"&&x.status==="completed"||filter==="pending"&&x.status!=="completed"||filter==="email_failed"&&mail?.jobsByInvite[x.id]?.status==="failed"||filter==="email_scheduled"&&mail?.jobsByInvite[x.id]?.status==="scheduled").sort((a,b)=>a.name.localeCompare(b.name,"es-MX",{sensitivity:"base"})),[real,filter,mail]);
+ const shown=useMemo(()=>real.filter(x=>filter==="all"||filter==="completed"&&x.progressStatus==="completed"||filter==="in_progress"&&x.progressStatus==="in_progress"||filter==="pending"&&x.progressStatus==="pending"||filter==="email_failed"&&mail?.jobsByInvite[x.id]?.status==="failed"||filter==="email_scheduled"&&mail?.jobsByInvite[x.id]?.status==="scheduled").sort((a,b)=>a.name.localeCompare(b.name,"es-MX",{sensitivity:"base"})),[real,filter,mail]);
  const assigned=real.filter(x=>x.email).length;
  async function copy(value:string|null){
   if(!value){setErr("Esta liga no es recuperable");return;}
@@ -81,7 +82,7 @@ export default function ArrendamasManager(){
   finally{setBusy(false);}
  }
  function download(){
-  const rows=[["numero","nombre_control_interno","correo_control_interno","estado_encuesta","estado_correo","fecha_programada","liga"],...real.map((x,i)=>[String(i+1),x.name,x.email,x.status==="completed"?"Completada":"Pendiente",mail?.jobsByInvite[x.id]?.status||"Sin envío",mail?.jobsByInvite[x.id]?.scheduledAt||"",x.url||""])];
+  const rows=[["numero","nombre_control_interno","correo_control_interno","estado_encuesta","estado_correo","fecha_programada","liga"],...real.map((x,i)=>[String(i+1),x.name,x.email,x.progressStatus==="completed"?"Contestada":x.progressStatus==="in_progress"?"En proceso":"Pendiente",mail?.jobsByInvite[x.id]?.status||"Sin envío",mail?.jobsByInvite[x.id]?.scheduledAt||"",x.url||""])];
   const csv="\uFEFF"+rows.map(row=>row.map(csvCell).join(",")).join("\r\n");
   const url=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"}));
   const a=document.createElement("a");a.href=url;a.download="FactoRH_Arrendamas_Control_Privado.csv";a.click();URL.revokeObjectURL(url);
@@ -96,8 +97,8 @@ export default function ArrendamasManager(){
     <p className="mt-2 text-sm text-neutral-600">La empresa recibirá solo métricas agregadas. Este listado de personas y estado de participación no se incorpora a ningún reporte.</p></div>
     <span className="rounded-full bg-orange-50 px-4 py-2 text-sm font-bold text-orange-700">{data.campaign.status==="draft"?"Borrador":data.campaign.status==="open"?"Aplicación abierta":"Cerrada"}</span>
    </div>
-   <div className="mt-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
-    {[[String(data.campaign.target_population),"Población prevista"],[String(real.length)+"/"+data.campaign.capacity,"Ligas reales"],[String(assigned),"Identidades asignadas"],[String(data.complete),"Encuestas completadas"]].map(([v,k])=>
+   <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-6">
+    {[[String(data.campaign.target_population),"Población prevista"],[String(real.length)+"/"+data.campaign.capacity,"Ligas reales"],[String(assigned),"Identidades asignadas"],[String(data.complete),"Contestadas"],[String(data.inProgress),"En proceso"],[String(data.pending),"Pendientes"]].map(([v,k])=>
     <div className="rounded-2xl bg-neutral-50 p-4" key={k}><p className="text-3xl font-black text-neutral-800">{v}</p><p className="mt-1 text-xs text-neutral-600">{k}</p></div>)}
    </div>
   </section>
@@ -126,7 +127,7 @@ export default function ArrendamasManager(){
     <span className={`rounded-full px-3 py-2 text-xs font-bold ${mail.providerReady?"bg-emerald-50 text-emerald-800":"bg-amber-50 text-amber-800"}`}>{mail.providerReady?"Resend listo":"Envíos bloqueados hasta verificar Resend"}</span>
    </div>
    <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
-    {[[String(mail.authorized),"Participantes autorizados"],[String(mail.scheduled),"Correos programados"],[String(mail.accepted),"Correos enviados / aceptados"],[String(mail.delivered),"Correos entregados"],[String(mail.bounced),"Correos rebotados"],[String(mail.errors),"Errores de envío"],[String(mail.completed),"Encuestas contestadas"],[String(mail.pending),"Encuestas pendientes"],[`${mail.participation}%`,"Participación"]].map(([value,label])=><div className="rounded-2xl bg-neutral-50 p-4" key={label}><p className="text-2xl font-black text-neutral-800">{value}</p><p className="mt-1 text-xs text-neutral-600">{label}</p></div>)}
+    {[[String(mail.authorized),"Participantes autorizados"],[String(mail.scheduled),"Correos programados"],[String(mail.accepted),"Correos enviados / aceptados"],[String(mail.delivered),"Correos entregados"],[String(mail.bounced),"Correos rebotados"],[String(mail.errors),"Errores de envío"],[String(mail.completed),"Encuestas contestadas"],[String(mail.pending),"Encuestas sin completar"],[`${mail.participation}%`,"Participación"]].map(([value,label])=><div className="rounded-2xl bg-neutral-50 p-4" key={label}><p className="text-2xl font-black text-neutral-800">{value}</p><p className="mt-1 text-xs text-neutral-600">{label}</p></div>)}
    </div>
    <div className="mt-5 grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(300px,0.8fr)]">
     <div className="rounded-2xl border border-neutral-200 p-4">
@@ -160,12 +161,12 @@ export default function ArrendamasManager(){
    <button onClick={download} className="rounded-xl border border-neutral-300 px-4 py-3 text-sm font-bold">Exportar CSV privado</button>
    </div>
    <div className="mt-4 flex flex-wrap gap-2">
-    {([["all","Todas"],["pending","Pendientes"],["completed","Completadas"],["email_scheduled","Correo programado"],["email_failed","Correo fallido"]] as const).map(([key,label])=><button key={key} onClick={()=>setFilter(key)} className={"rounded-lg px-3 py-2 text-sm font-bold "+(filter===key?"bg-orange-600 text-white":"bg-neutral-100 text-neutral-700")}>{label}</button>)}
+    {([["all","Todas"],["pending","Pendientes"],["in_progress","En proceso"],["completed","Contestadas"],["email_scheduled","Correo programado"],["email_failed","Correo fallido"]] as const).map(([key,label])=><button key={key} onClick={()=>setFilter(key)} className={"rounded-lg px-3 py-2 text-sm font-bold "+(filter===key?"bg-orange-600 text-white":"bg-neutral-100 text-neutral-700")}>{label}</button>)}
     <button onClick={()=>void refresh()} className="rounded-lg border border-neutral-200 px-3 py-2 text-sm font-bold">Actualizar</button>
    </div>
    <div className="mt-4 max-h-[540px] divide-y divide-neutral-100 overflow-y-auto">{shown.map((it,i)=><div key={it.id} className="flex flex-wrap items-center justify-between gap-2 py-3">
     <div><p className="text-sm font-bold text-neutral-800">{it.name||"Liga sin asignar"} <span className="font-normal text-neutral-500">{it.email}</span></p>
-    <p className={"text-xs "+(it.status==="completed"?"text-emerald-700":"text-orange-700")}>{it.status==="completed"?"Encuesta completada":"Encuesta pendiente"} · Correo: {mail?.jobsByInvite[it.id]?.status||"sin envío"}</p>{mail?.jobsByInvite[it.id]?.lastError&&<p className="text-xs text-red-700">{mail.jobsByInvite[it.id].lastError}</p>}</div>
+    <p className={"text-xs "+(it.progressStatus==="completed"?"text-emerald-700":it.progressStatus==="in_progress"?"text-blue-700":"text-orange-700")}>{it.progressStatus==="completed"?"Encuesta contestada":it.progressStatus==="in_progress"?"Encuesta en proceso":"Encuesta pendiente"} · Correo: {mail?.jobsByInvite[it.id]?.status||"sin envío"}</p>{mail?.jobsByInvite[it.id]?.lastError&&<p className="text-xs text-red-700">{mail.jobsByInvite[it.id].lastError}</p>}</div>
     <div className="flex flex-wrap gap-2">
      <button disabled={!it.url} onClick={()=>void copy(it.url)} className="rounded-lg border border-neutral-300 px-3 py-2 text-xs font-bold disabled:opacity-40">Copiar liga</button>
      {mail?.jobsByInvite[it.id]?.status==="scheduled"&&it.status!=="completed"&&<button disabled={busy} onClick={()=>void mailAction("send_one_now",it.id)} className="rounded-lg bg-orange-50 px-3 py-2 text-xs font-bold text-orange-800 disabled:opacity-40">Enviar individual ahora</button>}
