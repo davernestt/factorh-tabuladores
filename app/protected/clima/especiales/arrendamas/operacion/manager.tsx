@@ -19,7 +19,7 @@ export default function ArrendamasManager(){
    setData(d);setMail(m);
   }catch(e){setErr(e instanceof Error?e.message:"Error de consulta");}
  }
- useEffect(()=>{void refresh()},[]);
+ useEffect(()=>{void refresh();const timer=window.setInterval(()=>void refresh(),30000);return()=>window.clearInterval(timer)},[]);
  const real=data?.links.filter(x=>!x.isTest)||[];
  const tests=data?.links.filter(x=>x.isTest)||[];
  const shown=useMemo(()=>real.filter(x=>filter==="all"||filter==="completed"&&x.progressStatus==="completed"||filter==="in_progress"&&x.progressStatus==="in_progress"||filter==="pending"&&x.progressStatus==="pending"||filter==="email_failed"&&mail?.jobsByInvite[x.id]?.status==="failed"||filter==="email_scheduled"&&mail?.jobsByInvite[x.id]?.status==="scheduled").sort((a,b)=>a.name.localeCompare(b.name,"es-MX",{sensitivity:"base"})),[real,filter,mail]);
@@ -157,7 +157,7 @@ export default function ArrendamasManager(){
   <section className="rounded-3xl bg-white p-6 shadow-sm">
    <div className="flex flex-wrap items-center justify-between gap-3"><div>
    <h3 className="text-xl font-black text-neutral-800">3. Seguimiento de invitaciones</h3>
-   <p className="mt-1 text-sm text-neutral-500">Puedes localizar a quienes aún faltan y enviarles recordatorios sin ver su contenido de respuesta.</p></div>
+   <p className="mt-1 text-sm text-neutral-500">Estado actualizado automáticamente cada 30 segundos. Puedes localizar a quienes aún faltan y enviarles recordatorios sin ver su contenido de respuesta.</p></div>
    <button onClick={download} className="rounded-xl border border-neutral-300 px-4 py-3 text-sm font-bold">Exportar CSV privado</button>
    </div>
    <div className="mt-4 flex flex-wrap gap-2">
