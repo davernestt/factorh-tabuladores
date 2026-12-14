@@ -27,20 +27,29 @@ export async function GET(req:Request){
    db.from("special_climate_submissions").select("id,is_test").eq("campaign_id",campaign.id)
   ]);
   if(inv.error||rec.error||sub.error)throw Error(inv.error?.message||rec.error?.message||sub.error?.message);
+  const realPendingIds=(inv.data||[]).filter(row=>!row.is_test&&row.status!=="completed").map(row=>row.id);
+  const draftsResult=realPendingIds.length
+   ?await db.from("special_climate_drafts").select("invite_id").in("invite_id",realPendingIds)
+   :{data:[],error:null};
+  if(draftsResult.error)throw Error(draftsResult.error.message);
+  const draftInvites=new Set((draftsResult.data||[]).map(row=>row.invite_id));
   const recipientById=new Map((rec.data||[]).map(r=>[r.invite_id,r]));
   const links=(inv.data||[]).map(row=>{
    const token=specialToken(row.id);
    const rec=recipientById.get(row.id);
    return {
     id:row.id,isTest:row.is_test,status:row.status,
+    progressStatus:row.status==="completed"?"completed":!row.is_test&&draftInvites.has(row.id)?"in_progress":"pending",
     name:rec?.full_name||"",email:rec?.email||"",
     url:specialHash(token)===row.token_hash?new URL("/clima-especial/"+token,req.url).toString():null
    };
   });
-  const complete=links.filter(x=>!x.isTest&&x.status==="completed").length;
+  const complete=links.filter(x=>!x.isTest&&x.progressStatus==="completed").length;
+  const inProgress=links.filter(x=>!x.isTest&&x.progressStatus==="in_progress").length;
+  const pending=links.filter(x=>!x.isTest&&x.progressStatus==="pending").length;
   const names=links.filter(x=>!x.isTest&&x.email).length;
   const testDone=(sub.data||[]).filter(x=>x.is_test).length;
-  return NextResponse.json({campaign,links,complete,names,testDone}, {headers:{"Cache-Control":"private, no-store"}});
+  return NextResponse.json({campaign,links,complete,inProgress,pending,names,testDone}, {headers:{"Cache-Control":"private, no-store"}});
  }catch(e){return bad(e instanceof Error?e.message:"Consulta no disponible",500)}
 }
 export async function POST(req:Request){
