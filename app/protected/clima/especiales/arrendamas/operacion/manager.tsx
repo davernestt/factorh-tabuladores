@@ -24,6 +24,9 @@ export default function ArrendamasManager(){
  const tests=data?.links.filter(x=>x.isTest)||[];
  const shown=useMemo(()=>real.filter(x=>filter==="all"||filter==="completed"&&x.progressStatus==="completed"||filter==="in_progress"&&x.progressStatus==="in_progress"||filter==="pending"&&x.progressStatus==="pending"||filter==="email_failed"&&mail?.jobsByInvite[x.id]?.status==="failed"||filter==="email_scheduled"&&mail?.jobsByInvite[x.id]?.status==="scheduled").sort((a,b)=>a.name.localeCompare(b.name,"es-MX",{sensitivity:"base"})),[real,filter,mail]);
  const assigned=real.filter(x=>x.email).length;
+ const targetPopulation=Math.max(1,data?.campaign.target_population||0);
+ const completionPct=Math.round(((data?.complete||0)/targetPopulation)*1000)/10;
+ const startedPct=Math.round((((data?.complete||0)+(data?.inProgress||0))/targetPopulation)*1000)/10;
  async function copy(value:string|null){
   if(!value){setErr("Esta liga no es recuperable");return;}
   try{await navigator.clipboard.writeText(value);setNotice("Liga copiada");setErr("");}
@@ -87,6 +90,27 @@ export default function ArrendamasManager(){
   const url=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"}));
   const a=document.createElement("a");a.href=url;a.download="FactoRH_Arrendamas_Control_Privado.csv";a.click();URL.revokeObjectURL(url);
  }
+ function downloadDailyCut(){
+  if(!data)return;
+  const now=new Date();
+  const date=new Intl.DateTimeFormat("en-CA",{timeZone:"America/Mexico_City",year:"numeric",month:"2-digit",day:"2-digit"}).format(now);
+  const time=new Intl.DateTimeFormat("en-GB",{timeZone:"America/Mexico_City",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).format(now);
+  const rows=[
+   ["Corte diario de participación","Valor"],
+   ["Campaña",data.campaign.title],
+   ["Fecha y hora (Guadalajara)",date+" "+time],
+   ["Población prevista",data.campaign.target_population],
+   ["Ligas reales",real.length],
+   ["Encuestas completadas",data.complete],
+   ["Encuestas en proceso",data.inProgress],
+   ["Encuestas pendientes",data.pending],
+   ["Avance completado (%)",completionPct],
+   ["Participantes que iniciaron (%)",startedPct]
+  ];
+  const csv="\\uFEFF"+rows.map(row=>row.map(value=>csvCell(String(value))).join(",")).join("\\r\\n");
+  const url=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"}));
+  const a=document.createElement("a");a.href=url;a.download="Corte_diario_Arrendamas_"+date+"_"+time.replace(":","-")+".csv";a.click();URL.revokeObjectURL(url);
+ }
  const preview=specialClimateEmail("María López","https://factorh-evaluaciones.vercel.app/clima-especial/ligaprueba").html;
  if(!data)return <p className="rounded-xl bg-white p-7 text-neutral-600">{err||"Consultando control interno..."}</p>;
  return <div className="space-y-6">
@@ -100,6 +124,21 @@ export default function ArrendamasManager(){
    <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-6">
     {[[String(data.campaign.target_population),"Población prevista"],[String(real.length)+"/"+data.campaign.capacity,"Ligas reales"],[String(assigned),"Identidades asignadas"],[String(data.complete),"Contestadas"],[String(data.inProgress),"En proceso"],[String(data.pending),"Pendientes"]].map(([v,k])=>
     <div className="rounded-2xl bg-neutral-50 p-4" key={k}><p className="text-3xl font-black text-neutral-800">{v}</p><p className="mt-1 text-xs text-neutral-600">{k}</p></div>)}
+   </div>
+   <div className="mt-4 rounded-2xl border border-orange-100 bg-orange-50/60 p-4">
+    <div className="flex flex-wrap items-center justify-between gap-4">
+     <div className="min-w-64 flex-1">
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+       <p className="text-sm font-bold text-neutral-800">Avance de encuestas completadas</p>
+       <p className="text-lg font-black text-orange-700">{completionPct}% <span className="text-sm font-semibold text-neutral-600">({data.complete}/{data.campaign.target_population})</span></p>
+      </div>
+      <div role="progressbar" aria-label="Avance de encuestas completadas" aria-valuemin={0} aria-valuemax={100} aria-valuenow={completionPct} className="mt-2 h-3 overflow-hidden rounded-full bg-white">
+       <div className="h-full rounded-full bg-orange-500 transition-all" style={{width:Math.min(100,completionPct)+"%"}}/>
+      </div>
+      <p className="mt-2 text-xs text-neutral-600">Incluyendo a quienes ya iniciaron y siguen en proceso: {startedPct}% ({data.complete+data.inProgress}/{data.campaign.target_population}).</p>
+     </div>
+     <button onClick={downloadDailyCut} className="rounded-xl border border-orange-200 bg-white px-4 py-3 text-sm font-bold text-orange-800">Descargar corte diario</button>
+    </div>
    </div>
   </section>
   <section className="rounded-3xl border border-orange-200 bg-white p-6 shadow-sm">
