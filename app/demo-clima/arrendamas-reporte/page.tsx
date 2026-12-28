@@ -1,12 +1,12 @@
 import Link from "next/link";
 import {arrendamasQuestions,arrendamasOpenQuestions} from "@/lib/clima/especial-arrendamas";
 import ArrendamasReport,{type SpecialAggregate} from "@/app/clima-especial/report-content";
-const demoRows=arrendamasQuestions.map(q=>({position:q.n,rubric:q.r,attribute:q.a,prompt:q.q,score:56+(q.n*7)%34,favorability:49+(q.n*11)%42,answered:58}));
+const demoRows=arrendamasQuestions.map(q=>{const answers=Array.from({length:58},(_,i)=>{const roll=(i*37+q.n*17)%100;const favorable=48+(q.n*11)%41;return roll<favorable?(i%3===0?5:4):roll<favorable+10?3:(i%2===0?1:2);});return {position:q.n,rubric:q.r,attribute:q.a,prompt:q.q,score:Math.round((answers.reduce((a,b)=>a+b,0)/answers.length-1)*250)/10,favorability:Math.round(answers.filter(n=>n>=4).length*1000/answers.length)/10,answered:answers.length};});
 const rubricNames=[...new Set(arrendamasQuestions.map(q=>q.r))];
 const attrPairs=[...new Map<string,{rubric:string;name:string}>(arrendamasQuestions.map(q=>[q.r+"::"+q.a,{rubric:q.r,name:q.a}])).values()];
 const avg=(rows:{score:number}[])=>Math.round(rows.reduce((a,x)=>a+x.score,0)/rows.length*10)/10;
 const data:SpecialAggregate={
- suppressed:false,completed:58,target:68,capacity:80,
+ suppressed:false,completed:58,target:68,authorized:64,capacity:80,
  rubrics:rubricNames.map(name=>({name,score:avg(demoRows.filter(q=>q.rubric===name)),responses:58})),
  attributes:attrPairs.map(a=>({...a,score:avg(demoRows.filter(q=>q.rubric===a.rubric&&q.attribute===a.name)),responses:58})),
  items:demoRows,openQuestions:arrendamasOpenQuestions.map(q=>({position:q.n,prompt:q.q,supplied:0}))
