@@ -121,6 +121,13 @@ export default function ArrendamasManager(){
     <p className="mt-2 text-sm text-neutral-600">La empresa recibirá solo métricas agregadas. Este listado de personas y estado de participación no se incorpora a ningún reporte.</p></div>
     <span className="rounded-full bg-orange-50 px-4 py-2 text-sm font-bold text-orange-700">{data.campaign.status==="draft"?"Borrador":data.campaign.status==="open"?"Aplicación abierta":"Cerrada"}</span>
    </div>
+   {data.campaign.status==="closed"&&<div className="mt-5 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-emerald-200 bg-emerald-50 p-5">
+    <div className="min-w-0 flex-1">
+     <h3 className="text-lg font-black text-emerald-900">Campaña cerrada · Reporte ejecutivo</h3>
+     <p className="mt-1 text-sm text-emerald-800">{data.complete>=5?`${data.complete} encuestas reales completas. Consulta los resultados agregados y guarda el informe en PDF.`:"Se requieren al menos cinco encuestas completas para emitir el informe."}</p>
+    </div>
+    {data.complete>=5&&<Link href="/protected/clima/especiales/arrendamas/reporte" className="inline-flex items-center rounded-xl bg-orange-600 px-6 py-3 font-bold text-white shadow-sm hover:bg-orange-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-600">Generar reporte ejecutivo</Link>}
+   </div>}
    <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-6">
     {[[String(data.campaign.target_population),"Población prevista"],[String(real.length)+"/"+data.campaign.capacity,"Ligas reales"],[String(assigned),"Identidades asignadas"],[String(data.complete),"Contestadas"],[String(data.inProgress),"En proceso"],[String(data.pending),"Pendientes"]].map(([v,k])=>
     <div className="rounded-2xl bg-neutral-50 p-4" key={k}><p className="text-3xl font-black text-neutral-800">{v}</p><p className="mt-1 text-xs text-neutral-600">{k}</p></div>)}
